@@ -1,81 +1,589 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
+<!DOCTYPE html><html lang="pt-BR"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EVO Transportes - Login</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-</head>
-<body class="bg-slate-900 h-screen flex items-center justify-center p-4 font-[Inter]">
+  <meta name="robots" content="noindex">
+  <title>404 — Página não encontrada</title>
+  <style>
+    :root {
+      --bg-0: #07080c;
+      --bg-1: #10121a;
+      --red: #ff2d55;
+      --cyan: #24e5ff;
+      --text: #f2f4f8;
+      --muted: #9aa3b5;
+      --surface: rgba(16, 18, 26, 0.78);
+      --border: rgba(255, 255, 255, 0.14);
+    }
 
-  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-    <div class="bg-indigo-600 p-8 text-center text-white">
-      <i class="fa-solid fa-truck-fast text-4xl mb-4"></i>
-      <h1 class="text-2xl font-bold">EVO Transportes</h1>
-    </div>
-    
-    <div class="p-8">
-      <form id="login-form" class="space-y-5">
-        <div id="error-msg" class="hidden bg-red-50 text-red-600 p-3 rounded-lg text-xs flex items-center gap-2">
-          <i class="fa-solid fa-circle-exclamation"></i>
-          <span id="err-text">Credenciais inválidas.</span>
-        </div>
-        
-        <input type="text" id="username" class="w-full p-2.5 border rounded-lg" placeholder="Usuário" required>
-        <input type="password" id="password" class="w-full p-2.5 border rounded-lg" placeholder="Senha" required>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
 
-        <button type="submit" id="btn-login" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-bold hover:bg-indigo-700 transition">
-          Entrar no Sistema
-        </button>
-      </form>
-    </div>
-  </div>
+    html, body { height: 100%; }
 
-  <script type="module">
-    import { db, ref, get, child } from './bd.js';
+    body {
+      font-family: "Consolas", "SF Mono", "Cascadia Mono", Menlo, monospace;
+      background:
+        radial-gradient(ellipse at 50% 40%, var(--bg-1), var(--bg-0) 72%),
+        var(--bg-0);
+      color: var(--text);
+      overflow: hidden;
+      position: relative;
+    }
 
-    document.getElementById('login-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const user = document.getElementById('username').value.trim();
-      const pass = document.getElementById('password').value.trim();
-      const btn = document.getElementById('btn-login');
-      const errorMsg = document.getElementById('error-msg');
+    /* ===== Ruído sutil de fundo ===== */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: .05;
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(255,255,255,.9) 0 1px,
+        transparent 1px 3px
+      );
+      animation: noiseShift .35s steps(3) infinite;
+    }
 
-      btn.disabled = true;
-      errorMsg.classList.add('hidden');
+    /* ===== Scanlines ===== */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0,0,0,0) 0 2px,
+        rgba(0,0,0,.28) 2px 4px
+      );
+      mix-blend-mode: multiply;
+    }
 
-      try {
-        const snapshot = await get(child(ref(db), `users/${user}`));
-        if (snapshot.exists()) {
-          const userData = snapshot.val();
-          if (userData.banned) {
-             document.getElementById('err-text').textContent = "Conta suspensa pelo administrador.";
-             errorMsg.classList.remove('hidden');
-             btn.disabled = false;
-             return;
-          }
-          if (userData.password === pass) {
-            localStorage.setItem('evo_user', JSON.stringify({ 
-              username: user, 
-              role: userData.role, 
-              avatar: userData.avatar 
-            }));
-            
-            if (userData.role === 'admin') window.location.href = 'gerenciamento.html';
-            else if (userData.role === 'portaria') window.location.href = 'portaria.html';
-            else if (userData.role === 'visualizacao') window.location.href = 'visualizacao.html';
-            else window.location.href = 'motorista.html';
-            return;
-          }
-        }
-        throw new Error('Invalid');
-      } catch (error) {
-        errorMsg.classList.remove('hidden');
-        btn.disabled = false;
+    .scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+    }
+
+    .content {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 4px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: var(--surface);
+      border: 1px solid rgba(36, 229, 255, .35);
+      padding: 8px 18px;
+      border-radius: 4px;
+      animation: fadeUp .6s ease both, badgeFlicker 4s steps(1) infinite;
+    }
+
+    .badge .dot {
+      width: 8px; height: 8px;
+      background: var(--red);
+      animation: blink 1.2s steps(2) infinite;
+    }
+
+    /* ===== Título 404 com glitch (RGB split + clip-path) ===== */
+    h1 {
+      position: relative;
+      font-size: clamp(72px, 18vw, 180px);
+      font-weight: 900;
+      letter-spacing: -4px;
+      line-height: 1;
+      margin-top: 16px;
+      color: var(--text);
+      user-select: none;
+      animation: fadeUp .6s ease .1s both;
+    }
+
+    h1 .layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    h1 .layer-red {
+      color: var(--red);
+      animation: glitchRed 2.6s infinite steps(1);
+      mix-blend-mode: screen;
+    }
+    h1 .layer-cyan {
+      color: var(--cyan);
+      animation: glitchCyan 2.6s infinite steps(1);
+      mix-blend-mode: screen;
+    }
+    h1 .base {
+      position: relative;
+      color: var(--text);
+      text-shadow: 0 0 18px rgba(255,255,255,.25);
+      animation: glitchBase 2.6s infinite steps(1);
+    }
+
+    h2 {
+      font-size: clamp(18px, 3.4vw, 28px);
+      font-weight: 700;
+      margin-top: 8px;
+      letter-spacing: 1px;
+      color: var(--text);
+      max-width: 470px;
+      margin-inline: auto;
+      animation: fadeUp .6s ease .2s both;
+    }
+
+    h2 .cursor {
+      display: inline-block;
+      width: .6em;
+      height: 1em;
+      background: var(--cyan);
+      vertical-align: text-bottom;
+      margin-left: 4px;
+      animation: blink .9s steps(2) infinite;
+    }
+
+    p.desc {
+      max-width: 450px;
+      color: var(--muted);
+      font-size: clamp(13px, 2.1vw, 15px);
+      line-height: 1.75;
+      margin-top: 14px;
+      animation: fadeUp .6s ease .3s both;
+    }
+
+    .actions {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 28px;
+      animation: fadeUp .6s ease .4s both;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 14px 26px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-decoration: none;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: 1px solid transparent;
+      position: relative;
+      transition: transform .15s, box-shadow .2s, background .2s, border-color .2s;
+    }
+    .btn:active { transform: translateY(2px); }
+    .btn:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+    }
+
+    .btn-primary {
+      background: var(--red);
+      color: #fff;
+      box-shadow: 4px 4px 0 rgba(36, 229, 255, .55);
+    }
+    .btn-primary:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 rgba(36, 229, 255, .7);
+    }
+
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      transform: translateY(-2px);
+    }
+
+    .search {
+      display: flex;
+      gap: 10px;
+      margin-top: 26px;
+      width: min(440px, 100%);
+      animation: fadeUp .6s ease .5s both;
+    }
+    .search input {
+      flex: 1;
+      min-width: 0;
+      padding: 14px 18px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .search input::placeholder { color: var(--muted); }
+    .search input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(36, 229, 255, .22);
+    }
+    .search button {
+      padding: 14px 22px;
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: border-color .2s, transform .15s, color .2s;
+    }
+    .search button:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      transform: translateY(-2px);
+    }
+    .search button:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+    }
+
+    .footer {
+      position: fixed;
+      bottom: 16px;
+      left: 0; right: 0;
+      text-align: center;
+      font-size: 12px;
+      color: rgba(154, 163, 181, .7);
+      z-index: 2;
+      letter-spacing: .8px;
+      padding: 0 16px;
+    }
+
+    /* ===== Animações ===== */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .15; }
+    }
+    @keyframes noiseShift {
+      0% { transform: translateY(0); }
+      33% { transform: translateY(-3px); }
+      66% { transform: translateY(2px); }
+      100% { transform: translateY(0); }
+    }
+    @keyframes badgeFlicker {
+      0%, 92%, 100% { opacity: 1; }
+      93% { opacity: .35; }
+      95% { opacity: 1; }
+      97% { opacity: .5; }
+    }
+
+    /* Glitch do título: deslocamento RGB + cortes */
+    @keyframes glitchRed {
+      0%, 78%, 100% { transform: translate(0,0); clip-path: inset(0 0 0 0); }
+      79% { transform: translate(-6px, 2px);  clip-path: inset(12% 0 62% 0); }
+      81% { transform: translate(5px, -2px);  clip-path: inset(48% 0 22% 0); }
+      83% { transform: translate(-3px, 0);    clip-path: inset(70% 0 8% 0); }
+      85% { transform: translate(0,0);        clip-path: inset(0 0 0 0); }
+      91% { transform: translate(7px, 1px);   clip-path: inset(30% 0 44% 0); }
+      93% { transform: translate(0,0);        clip-path: inset(0 0 0 0); }
+    }
+    @keyframes glitchCyan {
+      0%, 78%, 100% { transform: translate(0,0); clip-path: inset(0 0 0 0); }
+      79% { transform: translate(6px, -2px);   clip-path: inset(58% 0 18% 0); }
+      81% { transform: translate(-5px, 2px);   clip-path: inset(8% 0 68% 0); }
+      83% { transform: translate(3px, 0);      clip-path: inset(36% 0 40% 0); }
+      85% { transform: translate(0,0);         clip-path: inset(0 0 0 0); }
+      91% { transform: translate(-7px, -1px);  clip-path: inset(64% 0 12% 0); }
+      93% { transform: translate(0,0);         clip-path: inset(0 0 0 0); }
+    }
+    @keyframes glitchBase {
+      0%, 79%, 82%, 86%, 92%, 100% { transform: translate(0,0); }
+      80% { transform: translate(2px, -1px) skewX(-2deg); }
+      83% { transform: translate(-2px, 1px); }
+      87% { transform: translate(1px, 0) skewX(1.5deg); }
+      93% { transform: translate(-1px, 1px); }
+    }
+
+    /* ===== Animações do SVG ===== */
+    @keyframes tvJitter {
+      0%, 100% { transform: translate(0,0); }
+      20% { transform: translate(-3px, 1px); }
+      40% { transform: translate(2px, -2px); }
+      60% { transform: translate(-1px, 2px); }
+      80% { transform: translate(3px, 0); }
+    }
+    @keyframes rollBar {
+      from { transform: translateY(-260px); }
+      to   { transform: translateY(460px); }
+    }
+    @keyframes wave {
+      0%, 100% { transform: translateY(0) scaleY(1); }
+      50%      { transform: translateY(-8px) scaleY(1.06); }
+    }
+    @keyframes dashMove {
+      to { stroke-dashoffset: -60; }
+    }
+    @keyframes staticBlink {
+      0%, 100% { opacity: .5; }
+      50% { opacity: .85; }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-14px); }
+    }
+    @keyframes zapFlick {
+      0%, 100% { opacity: .9; }
+      45% { opacity: .25; }
+      55% { opacity: 1; }
+    }
+
+    .tv, .tv-inner, .bar, .wave-g, .float-g {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .tv        { animation: tvJitter 5s steps(6) infinite; }
+    .tv-inner  { animation: staticBlink 2.2s ease-in-out infinite; }
+    .bar       { animation: rollBar 3.4s linear infinite; }
+    .wave-g    { animation: wave 3s ease-in-out infinite; }
+    .float-g   { animation: floatSlow 6s ease-in-out infinite; }
+    .cable     { animation: dashMove 2s linear infinite; }
+    .zap       { animation: zapFlick 1.8s steps(2) infinite; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
       }
-    });
-  </script>
-</body>
-</html>
+    }
+
+    @media (max-height: 640px) {
+      h1 { font-size: clamp(56px, 14vh, 96px); }
+      p.desc { display: none; }
+      .actions, .search { margin-top: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============ DESENHO: TV com sinal perdido ============ -->
+  <svg class="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="tvBody" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#2b2f3c"></stop>
+        <stop offset="100%" stop-color="#14161f"></stop>
+      </linearGradient>
+      <linearGradient id="screenGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#122230"></stop>
+        <stop offset="100%" stop-color="#0a0d14"></stop>
+      </linearGradient>
+      <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0"></stop>
+        <stop offset="50%" stop-color="#ffffff" stop-opacity=".22"></stop>
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0"></stop>
+      </linearGradient>
+      <radialGradient id="glowRed" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ff2d55" stop-opacity=".55"></stop>
+        <stop offset="100%" stop-color="#ff2d55" stop-opacity="0"></stop>
+      </radialGradient>
+      <radialGradient id="glowCyan" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#24e5ff" stop-opacity=".5"></stop>
+        <stop offset="100%" stop-color="#24e5ff" stop-opacity="0"></stop>
+      </radialGradient>
+      <radialGradient id="vig" cx="50%" cy="45%" r="75%">
+        <stop offset="55%" stop-color="#000" stop-opacity="0"></stop>
+        <stop offset="100%" stop-color="#000" stop-opacity=".6"></stop>
+      </radialGradient>
+      <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur stdDeviation="24"></feGaussianBlur>
+      </filter>
+    </defs>
+
+    <rect width="1440" height="900" fill="url(#vig)"></rect>
+
+    <!-- Brilhos de fundo -->
+    <circle cx="230" cy="620" r="240" fill="url(#glowRed)" filter="url(#soft)" opacity=".5"></circle>
+    <circle cx="1230" cy="260" r="260" fill="url(#glowCyan)" filter="url(#soft)" opacity=".45"></circle>
+
+    <!-- Grade glitch de fundo -->
+    <g stroke="#24e5ff" stroke-opacity=".10" stroke-width="1">
+      <path d="M0 150 H1440 M0 300 H1440 M0 450 H1440 M0 600 H1440 M0 750 H1440"></path>
+      <path d="M180 0 V900 M360 0 V900 M540 0 V900 M720 0 V900 M900 0 V900 M1080 0 V900 M1260 0 V900"></path>
+    </g>
+
+    <!-- ===== Fragmentos de dados flutuando (0 e 1) ===== -->
+    <g font-family="Consolas, monospace" font-size="22" fill="#24e5ff" opacity=".55">
+      <g class="float-g" style="animation-delay:0s"><text x="150" y="200">10110</text></g>
+      <g class="float-g" style="animation-delay:.8s"><text x="1240" y="640">01001</text></g>
+      <g class="float-g" style="animation-delay:1.6s"><text x="300" y="760">404?</text></g>
+      <g class="float-g" style="animation-delay:2.4s"><text x="1130" y="180">ERR</text></g>
+      <g class="float-g" style="animation-delay:3.2s"><text x="90" y="430">110</text></g>
+    </g>
+    <g font-family="Consolas, monospace" font-size="22" fill="#ff2d55" opacity=".5">
+      <g class="float-g" style="animation-delay:1.2s"><text x="1310" y="420">01</text></g>
+      <g class="float-g" style="animation-delay:2s"><text x="220" y="330">NULL</text></g>
+      <g class="float-g" style="animation-delay:2.8s"><text x="1050" y="800">101</text></g>
+    </g>
+
+    <!-- ===== Ilustração protagonista: TV com sinal perdido ===== -->
+    <g transform="translate(1105, 560) scale(1.02)">
+      <g class="tv">
+        <!-- Pés da TV -->
+        <path d="M -130 118 L -165 170" stroke="#14161f" stroke-width="14" stroke-linecap="round"></path>
+        <path d="M 130 118 L 165 170" stroke="#14161f" stroke-width="14" stroke-linecap="round"></path>
+
+        <!-- Cabo partido -->
+        <path d="M -60 150 Q -140 200 -230 186" fill="none" stroke="#3a3f50" stroke-width="7" stroke-linecap="round" class="cable" stroke-dasharray="14 10"></path>
+        <circle cx="-244" cy="184" r="10" fill="none" stroke="#3a3f50" stroke-width="6"></circle>
+
+        <!-- Corpo da TV -->
+        <rect x="-175" y="-135" width="350" height="270" rx="22" fill="url(#tvBody)" stroke="#0a0c12" stroke-width="5"></rect>
+
+        <!-- Tela -->
+        <rect x="-150" y="-110" width="300" height="185" rx="12" fill="url(#screenGrad)"></rect>
+
+        <!-- Conteúdo da tela (grupo animado separado do posicionamento) -->
+        <g clip-path="url(#screenClip)">
+          <clipPath id="screenClip">
+            <rect x="-150" y="-110" width="300" height="185" rx="12"></rect>
+          </clipPath>
+
+          <g class="tv-inner">
+            <!-- Barras de erro -->
+            <rect x="-150" y="-96" width="300" height="16" fill="#ff2d55" opacity=".85"></rect>
+            <rect x="-150" y="-74" width="300" height="8" fill="#24e5ff" opacity=".7"></rect>
+            <rect x="-150" y="-40" width="300" height="12" fill="#24e5ff" opacity=".45"></rect>
+            <rect x="-150" y="40" width="300" height="10" fill="#ff2d55" opacity=".5"></rect>
+            <rect x="-150" y="62" width="300" height="6" fill="#ffffff" opacity=".25"></rect>
+
+            <!-- Bloco estático (ruído) -->
+            <g fill="#ffffff" opacity=".28">
+              <rect x="-130" y="-16" width="34" height="7"></rect>
+              <rect x="-84" y="-16" width="52" height="7"></rect>
+              <rect x="-16" y="-16" width="20" height="7"></rect>
+              <rect x="16" y="-16" width="60" height="7"></rect>
+              <rect x="90" y="-16" width="42" height="7"></rect>
+              <rect x="-130" y="4" width="60" height="7"></rect>
+              <rect x="-56" y="4" width="26" height="7"></rect>
+              <rect x="-16" y="4" width="46" height="7"></rect>
+              <rect x="46" y="4" width="30" height="7"></rect>
+              <rect x="92" y="4" width="48" height="7"></rect>
+            </g>
+
+            <!-- 404 distorcido dentro da tela -->
+            <g class="wave-g">
+              <text x="0" y="24" text-anchor="middle" font-family="Consolas, monospace" font-size="74" font-weight="900" fill="#f2f4f8" letter-spacing="-2">404</text>
+              <text x="-3" y="24" text-anchor="middle" font-family="Consolas, monospace" font-size="74" font-weight="900" fill="#ff2d55" letter-spacing="-2" opacity=".7">404</text>
+              <text x="3" y="24" text-anchor="middle" font-family="Consolas, monospace" font-size="74" font-weight="900" fill="#24e5ff" letter-spacing="-2" opacity=".7">404</text>
+            </g>
+
+            <!-- Barra rolando -->
+            <rect class="bar" x="-150" y="-110" width="300" height="70" fill="url(#barGrad)"></rect>
+          </g>
+        </g>
+
+        <!-- Reflejo da tela -->
+        <path d="M -140 -100 L -60 -100 L -120 66 L -145 66 Z" fill="#ffffff" opacity=".05"></path>
+
+        <!-- Painel lateral -->
+        <circle cx="-135" cy="98" r="10" fill="#0a0c12" stroke="#3a3f50" stroke-width="3"></circle>
+        <circle cx="-105" cy="98" r="10" fill="#0a0c12" stroke="#3a3f50" stroke-width="3"></circle>
+        <rect x="-60" y="90" width="120" height="16" rx="4" fill="#0a0c12"></rect>
+        <g fill="#3a3f50">
+          <rect x="-54" y="95" width="30" height="6" rx="3"></rect>
+          <rect x="-16" y="95" width="30" height="6" rx="3"></rect>
+          <rect x="22" y="95" width="26" height="6" rx="3"></rect>
+        </g>
+        <!-- LED -->
+        <circle cx="100" cy="98" r="7" fill="#ff2d55" class="zap"></circle>
+
+        <!-- Antena -->
+        <g stroke="#3a3f50" stroke-width="8" stroke-linecap="round">
+          <path d="M -46 -135 L -110 -230"></path>
+          <path d="M 46 -135 L 110 -230"></path>
+        </g>
+        <circle cx="-116" cy="-238" r="12" fill="#24e5ff" class="zap"></circle>
+        <circle cx="116" cy="-238" r="12" fill="#ff2d55" class="zap"></circle>
+        <path d="M -46 -135 L 46 -135" stroke="#3a3f50" stroke-width="10" stroke-linecap="round"></path>
+      </g>
+    </g>
+
+    <!-- ===== Sinal de erro viajando pela esquerda ===== -->
+    <g transform="translate(280, 470)">
+      <g class="float-g">
+        <path d="M -110 0 H -40 M -40 0 l -22 -20 M -40 0 l -22 20" fill="none" stroke="#ff2d55" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"></path>
+        <rect x="-6" y="-46" width="180" height="92" rx="8" fill="none" stroke="#24e5ff" stroke-width="5"></rect>
+        <text x="84" y="18" text-anchor="middle" font-family="Consolas, monospace" font-size="52" font-weight="900" fill="#f2f4f8">404</text>
+        <path d="M -6 -46 L 30 -46 M 174 46 L 138 46" stroke="#ff2d55" stroke-width="8"></path>
+      </g>
+    </g>
+
+    <!-- ===== Zigue-zague elétrico ===== -->
+    <g fill="none" stroke="#24e5ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".8">
+      <path class="cable" d="M 120 170 l 34 -26 l 26 34 l 34 -26 l 26 34" stroke-dasharray="14 10"></path>
+      <path class="cable" d="M 1240 740 l 34 -26 l 26 34 l 34 -26 l 26 34" stroke-dasharray="14 10" style="animation-delay:.6s"></path>
+    </g>
+
+    <!-- ===== Linhas de erro soltas ===== -->
+    <g opacity=".7">
+      <rect x="120" y="700" width="220" height="10" fill="#ff2d55" class="float-g" style="animation-delay:.4s"></rect>
+      <rect x="1200" y="120" width="150" height="8" fill="#24e5ff" class="float-g" style="animation-delay:1.4s"></rect>
+      <rect x="640" y="810" width="300" height="6" fill="#ffffff" opacity=".35" class="float-g" style="animation-delay:2.2s"></rect>
+    </g>
+  </svg>
+
+  <!-- ============ CONTEÚDO ============ -->
+  <main class="content" role="main">
+    <span class="badge"><span class="dot"></span> Erro 404 · sinal perdido</span>
+
+    <h1 aria-label="404">
+      <span class="base">404</span>
+      <span class="layer layer-red" aria-hidden="true">404</span>
+      <span class="layer layer-cyan" aria-hidden="true">404</span>
+    </h1>
+
+    <h2>Este endereço não existe no sistema<span class="cursor" aria-hidden="true"></span></h2>
+
+    <p class="desc">
+      A página que você procura foi corrompida, apagada ou nunca existiu.
+      O sinal se perdeu no meio do caminho — tente voltar ou procure pelo termo certo.
+    </p>
+
+    
+
+    
+  </main>
+
+  <footer class="footer">Desenvolvido por ERICLM.EVO</footer>
+
+  
+
+
+</body></html>
